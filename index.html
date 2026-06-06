@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Porra Mundial 2026 - Panel de Control Definitivo</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-color: #f8fafc;
+            --accent-color: #38bdf8;
+            --border-color: #334155;
+            --success: #22c55e;
+            --real-match-bg: #020617;
+        }
+
+        body {
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 25px;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+        }
+
+        h1 { color: var(--accent-color); margin: 0 0 10px 0; }
+
+        .io-panel {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-bottom: 25px;
+            background: var(--card-bg);
+            padding: 15px;
+            border-radius: 8px;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.5);
+        }
+
+        button {
+            background-color: var(--accent-color);
+            color: #000;
+            border: none;
+            padding: 10px 15px;
+            font-weight: bold;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        button.btn-save { background-color: #22c55e; color: white; }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: 1fr 2.2fr;
+            gap: 25px;
+        }
+
+        .panel-box {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 20px;
+            height: fit-content;
+        }
+
+        .scroll-box {
+            max-height: 65vh;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        .phase-header {
+            background: var(--real-match-bg);
+            padding: 10px;
+            font-weight: bold;
+            color: #f43f5e;
+            border-radius: 4px;
+            margin-top: 20px;
+            border-left: 5px solid #f43f5e;
+        }
+
+        .match-row {
+            display: grid;
+            grid-template-columns: 1.2fr 2.5fr 1.6fr 2.5fr 1.2fr;
+            align-items: center;
+            gap: 8px;
+            background: #0f172a;
+            padding: 8px 10px;
+            margin-bottom: 6px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .match-row input[type="number"] {
+            width: 32px;
+            text-align: center;
+            padding: 4px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: white;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .match-row input[type="text"] {
+            width: 90%;
+            padding: 4px 6px;
+            background: #1e293b;
+            border: 1px dashed #475569;
+            color: #38bdf8;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+
+        .friend-block {
+            border: 1px solid var(--border-color);
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+            background: #0f172a;
+        }
+
+        .friend-header {
+            font-weight: bold;
+            font-size: 1.1rem;
+            margin-bottom: 10px;
+            color: #e2e8f0;
+            border-left: 4px solid var(--accent-color);
+            padding-left: 8px;
+        }
+
+        .section-subtitle {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>🏆 Gestor de Porra Mundial 2026 - Control de Equipos</h1>
+    <p>Todos los partidos incluidos. Modifica los nombres de los equipos en las eliminatorias según se clasifiquen[cite: 1].</p>
+</header>
+
+<div class="io-panel">
+    <button onclick="addFriend()">➕ Añadir Amigo</button>
+    <button class="btn-save" onclick="exportToExcel()">📊 Guardar en Tabla Excel (.csv)</button>
+</div>
+
+<div class="grid-layout">
+    
+    <!-- CLASIFICACIÓN -->
+    <div class="panel-box" style="position: sticky; top: 100px;">
+        <h2>🏆 Clasificación General</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Pos</th>
+                    <th>Nombre</th>
+                    <th>Puntos</th>
+                </tr>
+            </thead>
+            <tbody id="leaderboard-body"></tbody>
+        </table>
+    </div>
+
+    <!-- PANEL CENTRAL -->
+    <div class="panel-box">
+        <h2>⚽ Marcadores Oficiales (Vida Real)</h2>
+        <div class="section-subtitle">Introduce los resultados reales del torneo y edita los cruces de las eliminatorias[cite: 1]</div>
+        <div class="scroll-box" id="real-matches-container"></div>
+
+        <h2 style="margin-top: 40px;">👤 Pronósticos de los Amigos</h2>
+        <div class="section-subtitle">Introduce las apuestas de tus amigos en base a los equipos definidos</div>
+        <div class="scroll-box" id="friends-container" style="max-height: 50vh;"></div>
+    </div>
+
+</div>
+
+<script>
+    const matchesConfig = [
+        // JORNADA 1[cite: 1]
+        { id: "p1", phase: "Fase de Grupos - Jornada 1", group: "Grupo A", team1: "México", team2: "Sudáfrica", label: "Part. 1", editable: false },
+        { id: "p2", phase: "Fase de Grupos - Jornada 1", group: "Grupo A", team1: "Corea del Sur", team2: "Chequia", label: "Part. 2", editable: false },
+        { id: "p3", phase: "Fase de Grupos - Jornada 1", group: "Grupo B", team1: "Canadá", team2: "Bosnia y Her.", label: "Part. 3", editable: false },
+        { id: "p4", phase: "Fase de Grupos - Jornada 1", group: "Grupo B", team1: "Catar", team2: "Suiza", label: "Part. 4", editable: false },
+        { id: "p5", phase: "Fase de Grupos - Jornada 1", group: "Grupo C", team1: "Brasil", team2: "Marruecos", label: "Part. 5", editable: false },
+        { id: "p6", phase: "Fase de Grupos - Jornada 1", group: "Grupo C", team1: "Haití", team2: "Escocia", label: "Part. 6", editable: false },
+        { id: "p7", phase: "Fase de Grupos - Jornada 1", group: "Grupo D", team1: "Estados Unidos", team2: "Paraguay", label: "Part. 7", editable: false },
+        { id: "p8", phase: "Fase de Grupos - Jornada 1", group: "Grupo D", team1: "Australia", team2: "Turquía", label: "Part. 8", editable: false },
+        { id: "p9", phase: "Fase de Grupos - Jornada 1", group: "Grupo E", team1: "Alemania", team2: "Curazao", label: "Part. 9", editable: false },
+        { id: "p10", phase: "Fase de Grupos - Jornada 1", group: "Grupo E", team1: "Costa de Marfil", team2: "Ecuador", label: "Part. 10", editable: false },
+        { id: "p11", phase: "Fase de Grupos - Jornada 1", group: "Grupo F", team1: "Países Bajos", team2: "Japón", label: "Part. 11", editable: false },
+        { id: "p12", phase: "Fase de Grupos - Jornada 1", group: "Grupo F", team1: "Suecia", team2: "Túnez", label: "Part. 12", editable: false },
+        { id: "p13", phase: "Fase de Grupos - Jornada 1", group: "Grupo G", team1: "Bélgica", team2: "Egipto", label: "Part. 13", editable: false },
+        { id: "p14", phase: "Fase de Grupos - Jornada 1", group: "Grupo G", team1: "Irán", team2: "Nueva Zelanda", label: "Part. 14", editable: false },
+        { id: "p15", phase: "Fase de Grupos - Jornada 1", group: "Grupo H", team1: "España", team2: "Cabo Verde", label: "Part. 15", editable: false },
+        { id: "p16", phase: "Fase de Grupos - Jornada 1", group: "Grupo H", team1: "Arabia Saudí", team2: "Uruguay", label: "Part. 16", editable: false },
+        { id: "p17", phase: "Fase de Grupos - Jornada 1", group: "Grupo I", team1: "Francia", team2: "Senegal", label: "Part. 17", editable: false },
+        { id: "p18", phase: "Fase de Grupos - Jornada 1", group: "Grupo I", team1: "Irak", team2: "Noruega", label: "Part. 18", editable: false },
+        { id: "p19", phase: "Fase de Grupos - Jornada 1", group: "Grupo J", team1: "Argentina", team2: "Argelia", label: "Part. 19", editable: false },
+        { id: "p20", phase: "Fase de Grupos - Jornada 1", group: "Grupo J", team1: "Austria", team2: "Jordania", label: "Part. 20", editable: false },
+        { id: "p21", phase: "Fase de Grupos - Jornada 1", group: "Grupo K", team1: "Portugal", team2: "RD Congo", label: "Part. 21", editable: false },
+        { id: "p22", phase: "Fase de Grupos - Jornada 1", group: "Grupo K", team1: "Uzbekistán", team2: "Colombia", label: "Part. 22", editable: false },
+        { id: "p23", phase: "Fase de Grupos - Jornada 1", group: "Grupo L", team1: "Inglaterra", team2: "Croacia", label: "Part. 23", editable: false },
+        { id: "p24", phase: "Fase de Grupos - Jornada 1", group: "Grupo L", team1: "Ghana", team2: "Panamá", label: "Part. 24", editable: false },
+
+        // JORNADA 2[cite: 1]
+        { id: "p25", phase: "Fase de Grupos - Jornada 2", group: "Grupo A", team1: "Chequia", team2: "Sudáfrica", label: "Part. 25", editable: false },
+        { id: "p26", phase: "Fase de Grupos - Jornada 2", group: "Grupo A", team1: "México", team2: "Corea del Sur", label: "Part. 26", editable: false },
+        { id: "p27", phase: "Fase de Grupos - Jornada 2", group: "Grupo B", team1: "Suiza", team2: "Bosnia y Her.", label: "Part. 27", editable: false },
+        { id: "p28", phase: "Fase de Grupos - Jornada 2", group: "Grupo B", team1: "Canadá", team2: "Catar", label: "Part. 28", editable: false },
+        { id: "p29", phase: "Fase de Grupos - Jornada 2", group: "Grupo C", team1: "Escocia", team2: "Marruecos", label: "Part. 29", editable: false },
+        { id: "p30", phase: "Fase de Grupos - Jornada 2", group: "Grupo C", team1: "Brasil", team2: "Haití", label: "Part. 30", editable: false },
+        { id: "p31", phase: "Fase de Grupos - Jornada 2", group: "Grupo D", team1: "Estados Unidos", team2: "Australia", label: "Part. 31", editable: false },
+        { id: "p32", phase: "Fase de Grupos - Jornada 2", group: "Grupo D", team1: "Turquía", team2: "Paraguay", label: "Part. 32", editable: false },
+        { id: "p33", phase: "Fase de Grupos - Jornada 2", group: "Grupo E", team1: "Alemania", team2: "Costa de Marfil", label: "Part. 33", editable: false },
+        { id: "p34", phase: "Fase de Grupos - Jornada 2", group: "Grupo E", team1: "Ecuador", team2: "Curazao", label: "Part. 34", editable: false },
+        { id: "p35", phase: "Fase de Grupos - Jornada 2", group: "Grupo F", team1: "Países Bajos", team2: "Suecia", label: "Part. 35", editable: false },
+        { id: "p36", phase: "Fase de Grupos - Jornada 2", group: "Grupo F", team1: "Túnez", team2: "Japón", label: "Part. 36", editable: false },
+        { id: "p37", phase: "Fase de Grupos - Jornada 2", group: "Grupo G", team1: "Bélgica", team2: "Irán", label: "Part. 37", editable: false },
+        { id: "p38", phase: "Fase de Grupos - Jornada 2", group: "Grupo G", team1: "Nueva Zelanda", team2: "Egipto", label: "Part. 38", editable: false },
+        { id: "p39", phase: "Fase de Grupos - Jornada 2", group: "Grupo H", team1: "España", team2: "Arabia Saudí", label: "Part. 39", editable: false },
+        { id: "p40", phase: "Fase de Grupos - Jornada 2", group: "Grupo H", team1: "Uruguay", team2: "Cabo Verde", label: "Part. 40", editable: false },
+        { id: "p41", phase: "Fase de Grupos - Jornada 2", group: "Grupo I", team1: "Francia", team2: "Irak", label: "Part. 41", editable: false },
+        { id: "p42", phase: "Fase de Grupos - Jornada 2", group: "Grupo I", team1: "Noruega", team2: "Senegal", label: "Part. 42", editable: false },
+        { id: "p43", phase: "Fase de Grupos - Jornada 2", group: "Grupo J", team1: "Argentina", team2: "Austria", label: "Part. 43", editable: false },
+        { id: "p44", phase: "Fase de Grupos - Jornada 2", group: "Grupo J", team1: "Jordania", team2: "Argelia", label: "Part. 44", editable: false },
+        { id: "p45", phase: "Fase de Grupos - Jornada 2", group: "Grupo K", team1: "Portugal", team2: "Uzbekistán", label: "Part. 45", editable: false },
+        { id: "p46", phase: "Fase de Grupos - Jornada 2", group: "Grupo K", team1: "Colombia", team2: "RD Congo", label: "Part. 46", editable: false },
+        { id: "p47", phase: "Fase de Grupos - Jornada 2", group: "Grupo L", team1: "Inglaterra", team2: "Ghana", label: "Part. 47", editable: false },
+        { id: "p48", phase: "Fase de Grupos - Jornada 2", group: "Grupo L", team1: "Panamá", team2: "Croacia", label: "Part. 48", editable: false },
+
+        // JORNADA 3[cite: 1]
+        { id: "p49", phase: "Fase de Grupos - Jornada 3", group: "Grupo A", team1: "Chequia", team2: "México", label: "Part. 49", editable: false },
+        { id: "p50", phase: "Fase de Grupos - Jornada 3", group: "Grupo A", team1: "Sudáfrica", team2: "Corea del Sur", label: "Part. 50", editable: false },
+        { id: "p51", phase: "Fase de Grupos - Jornada 3", group: "Grupo B", team1: "Suiza", team2: "Canadá", label: "Part. 51", editable: false },
+        { id: "p52", phase: "Fase de Grupos - Jornada 3", group: "Grupo B", team1: "Bosnia y Her.", team2: "Catar", label: "Part. 52", editable: false },
+        { id: "p53", phase: "Fase de Grupos - Jornada 3", group: "Grupo C", team1: "Brasil", team2: "Escocia", label: "Part. 53", editable: false },
+        { id: "p54", phase: "Fase de Grupos - Jornada 3", group: "Grupo C", team1: "Marruecos", team2: "Haití", label: "Part. 54", editable: false },
+        { id: "p55", phase: "Fase de Grupos - Jornada 3", group: "Grupo D", team1: "Turquía", team2: "Estados Unidos", label: "Part. 55", editable: false },
+        { id: "p56", phase: "Fase de Grupos - Jornada 3", group: "Grupo D", team1: "Paraguay", team2: "Australia", label: "Part. 56", editable: false },
+        { id: "p57", phase: "Fase de Grupos - Jornada 3", group: "Grupo E", team1: "Curazao", team2: "Costa de Marfil", label: "Part. 57", editable: false },
+        { id: "p58", phase: "Fase de Grupos - Jornada 3", group: "Grupo E", team1: "Ecuador", team2: "Alemania", label: "Part. 58", editable: false },
+        { id: "p59", phase: "Fase de Grupos - Jornada 3", group: "Grupo F", team1: "Japón", team2: "Suecia", label: "Part. 59", editable: false },
+        { id: "p60", phase: "Fase de Grupos - Jornada 3", group: "Grupo F", team1: "Túnez", team2: "Países Bajos", label: "Part. 60", editable: false },
+        { id: "p61", phase: "Fase de Grupos - Jornada 3", group: "Grupo G", team1: "Egipto", team2: "Irán", label: "Part. 61", editable: false },
+        { id: "p62", phase: "Fase de Grupos - Jornada 3", group: "Grupo G", team1: "Nueva Zelanda", team2: "Bélgica", label: "Part. 62", editable: false },
+        { id: "p63", phase: "Fase de Grupos - Jornada 3", group: "Grupo H", team1: "Cabo Verde", team2: "Arabia Saudí", label: "Part. 63", editable: false },
+        { id: "p64", phase: "Fase de Grupos - Jornada 3", group: "Grupo H", team1: "Uruguay", team2: "España", label: "Part. 64", editable: false },
+        { id: "p65", phase: "Fase de Grupos - Jornada 3", group: "Grupo I", team1: "Noruega", team2: "Francia", label: "Part. 65", editable: false },
+        { id: "p66", phase: "Fase de Grupos - Jornada 3", group: "Grupo I", team1: "Senegal", team2: "Irak", label: "Part. 66", editable: false },
+        { id: "p67", phase: "Fase de Grupos - Jornada 3", group: "Grupo J", team1: "Argelia", team2: "Austria", label: "Part. 67", editable: false },
+        { id: "p68", phase: "Fase de Grupos - Jornada 3", group: "Grupo J", team1: "Jordania", team2: "Argentina", label: "Part. 68", editable: false },
+        { id: "p69", phase: "Fase de Grupos - Jornada 3", group: "Grupo K", team1: "Colombia", team2: "Portugal", label: "Part. 69", editable: false },
+        { id: "p70", phase: "Fase de Grupos - Jornada 3", group: "Grupo K", team1: "RD Congo", team2: "Uzbekistán", label: "Part. 70", editable: false },
+        { id: "p71", phase: "Fase de Grupos - Jornada 3", group: "Grupo L", team1: "Panamá", team2: "Inglaterra", label: "Part. 71", editable: false },
+        { id: "p72", phase: "Fase de Grupos - Jornada 3", group: "Grupo L", team1: "Croacia", team2: "Ghana", label: "Part. 72", editable: false }
+    ];
+
+    // ELIMINATORIAS EDITABLES A PARTIR DE FASE DE GRUPOS (Match 73 al 104)[cite: 1]
+    for (let i = 73; i <= 104; i++) {
+        let phaseName = "Dieciseisavos de Final (R32)";
+        if (i >= 89 && i <= 96) phaseName = "Octavos de Final (R16)";
+        if (i >= 97 && i <= 100) phaseName = "Cuartos de Final";
+        if (i === 101 || i === 102) phaseName = "Semifinales";
+        if (i === 103) phaseName = "Tercer y Cuarto Puesto";
+        if (i === 104) phaseName = "GRAN FINAL (New York)";
+
+        matchesConfig.push({
+            id: "p" + i,
+            phase: phaseName,
+            group: "Eliminatorias",
+            team1: "Clasificado A",
+            team2: "Clasificado B",
+            label: "Match " + i,
+            editable: true
+        });
+    }
+
+    let store = { realResults: {}, friends: [] };
+
+    function initRealMatches() {
+        const container = document.getElementById('real-matches-container');
+        container.innerHTML = '';
+        let lastPhase = "";
+
+        matchesConfig.forEach(m => {
+            if (!store.realResults[m.id]) {
+                store.realResults[m.id] = { g1: '', g2: '', t1Name: m.team1, t2Name: m.team2 };
+            }
+            
+            if (m.phase !== lastPhase) {
+                const title = document.createElement('div');
+                title.className = 'phase-header';
+                title.innerText = m.phase;
+                container.appendChild(title);
+                lastPhase = m.phase;
+            }
+
+            const div = document.createElement('div');
+            div.className = 'match-row';
+            
+            const team1HTML = m.editable 
+                ? `<input type="text" value="${store.realResults[m.id].t1Name}" oninput="updateTeamName('${m.id}', 't1Name', this.value)">`
+                : `<div style="text-align:right; font-weight:bold;">${store.realResults[m.id].t1Name}</div>`;
+                
+            const team2HTML = m.editable 
+                ? `<input type="text" value="${store.realResults[m.id].t2Name}" oninput="updateTeamName('${m.id}', 't2Name', this.value)">`
+                : `<div style="text-align:left; font-weight:bold;">${store.realResults[m.id].t2Name}</div>`;
+
+            div.innerHTML = `
+                <span style="font-size:0.75rem; color:#38bdf8; font-weight:bold;">${m.label}</span>
+                <div style="text-align:right;">${team1HTML}</div>
+                <div style="text-align:center; display:flex; gap:4px; justify-content:center;">
+                    <input type="number" min="0" placeholder="R" value="${store.realResults[m.id].g1}" oninput="updateRealScore('${m.id}', 'g1', this.value)">
+                    <input type="number" min="0" placeholder="R" value="${store.realResults[m.id].g2}" oninput="updateRealScore('${m.id}', 'g2', this.value)">
+                </div>
+                <div style="text-align:left;">${team2HTML}</div>
+                <span style="font-size:0.7rem; color:#64748b; text-align:right;">${m.group}</span>
+            `;
+            container.appendChild(div);
+        });
+    }
+
+    function updateTeamName(matchId, field, value) {
+        store.realResults[matchId][field] = value;
+        renderFriends();
+    }
+
+    function updateRealScore(matchId, field, val) {
+        store.realResults[matchId][field] = val !== '' ? parseInt(val) : '';
+        calculateScores();
+    }
+
+    function addFriend() {
+        const name = prompt("Nombre del amigo/jugador:");
+        if (!name) return;
+        
+        let newFriend = { name: name, predictions: {} };
+        matchesConfig.forEach(m => {
+            newFriend.predictions[m.id] = { g1: '', g2: '' };
+        });
+        
+        store.friends.push(newFriend);
+        renderFriends();
+        calculateScores();
+    }
+
+    function updatePrediction(friendIndex, matchId, field, val) {
+        store.friends[friendIndex].predictions[matchId][field] = val !== '' ? parseInt(val) : '';
+        calculateScores();
+    }
+
+    function renderFriends() {
+        const container = document.getElementById('friends-container');
+        container.innerHTML = '';
+
+        store.friends.forEach((friend, fIndex) => {
+            const block = document.createElement('div');
+            block.className = 'friend-block';
+            block.innerHTML = `<div class="friend-header">👤 Pronósticos de: ${friend.name}</div>`;
+            
+            const subScroll = document.createElement('div');
+            subScroll.className = 'scroll-box';
+            subScroll.style.maxHeight = '250px';
+
+            matchesConfig.forEach(m => {
+                const pred = friend.predictions[m.id] || { g1: '', g2: '' };
+                const names = store.realResults[m.id] || { t1Name: m.team1, t2Name: m.team2 };
+                
+                const row = document.createElement('div');
+                row.className = 'match-row';
+                row.style.background = '#1e293b';
+                row.innerHTML = `
+                    <span style="font-size:0.75rem; color:#94a3b8;">${m.label}</span>
+                    <div style="text-align:right; font-size:0.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${names.t1Name}</div>
+                    <div style="text-align:center; display:flex; gap:3px; justify-content:center;">
+                        <input type="number" min="0" placeholder="P" value="${pred.g1}" oninput="updatePrediction(${fIndex}, '${m.id}', 'g1', this.value)">
+                        <input type="number" min="0" placeholder="P" value="${pred.g2}" oninput="updatePrediction(${fIndex}, '${m.id}', 'g2', this.value)">
+                    </div>
+                    <div style="text-align:left; font-size:0.85rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${names.t2Name}</div>
+                    <span style="font-size:0.7rem; color:#475569; text-align:right;">${m.group}</span>
+                `;
+                subScroll.appendChild(row);
+            });
+            
+            block.appendChild(subScroll);
+            container.appendChild(block);
+        });
+    }
+
+    function calculateScores() {
+        let leaderboard = [];
+
+        store.friends.forEach(friend => {
+            let totalPoints = 0;
+
+            matchesConfig.forEach(m => {
+                const real = store.realResults[m.id];
+                const pred = friend.predictions[m.id];
+
+                if (real && pred && real.g1 !== '' && real.g2 !== '' && pred.g1 !== '' && pred.g2 !== '') {
+                    if (real.g1 === pred.g1 && real.g2 === pred.g2) {
+                        totalPoints += 3;
+                    } else {
+                        const realSign = Math.sign(real.g1 - real.g2);
+                        const predSign = Math.sign(pred.g1 - pred.g2);
+                        if (realSign === predSign) {
+                            totalPoints += 1;
+                        }
+                    }
+                }
+            });
+            leaderboard.push({ name: friend.name, points: totalPoints });
+        });
+
+        leaderboard.sort((a, b) => b.points - a.points);
+        renderLeaderboard(leaderboard);
+    }
+
+    function renderLeaderboard(list) {
+        const tbody = document.getElementById('leaderboard-body');
+        tbody.innerHTML = '';
+        if(list.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="3" style="text-align:center; color:#94a3b8;">Sin participantes añadidos</td></tr>`;
+            return;
+        }
+        list.forEach((user, idx) => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td><b>${idx + 1}</b></td><td>${user.name}</td><td style="color:#22c55e; font-weight:bold;">${user.points} pts</td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function exportToExcel() {
+        if(store.friends.length === 0) {
+            alert("Añade al menos un amigo antes de exportar la tabla.");
+            return;
+        }
+
+        let csvContent = "data:text/csv;charset=utf-8,\uFEFF"; 
+        
+        let headers = ["Jugador", "Puntos_Totales"];
+        matchesConfig.forEach(m => {
+            const names = store.realResults[m.id] || { t1Name: m.team1, t2Name: m.team2 };
+            headers.push(`${m.label} (${names.t1Name} vs ${names.t2Name})`);
+        });
+        csvContent += headers.join(";") + "\r\n";
+
+        let realRow = ["RESULTADO_REAL_MUNDIAL", "-"];
+        matchesConfig.forEach(m => {
+            const r = store.realResults[m.id];
+            if (r && r.g1 !== '' && r.g2 !== '') {
+                realRow.push(`${r.g1}-${r.g2}`);
+            } else {
+                realRow.push("Por jugar");
+            }
+        });
+        csvContent += realRow.join(";") + "\r\n";
+
+        store.friends.forEach(friend => {
+            let rowData = [friend.name];
+            
+            let pScore = 0;
+            matchesConfig.forEach(m => {
+                const real = store.realResults[m.id];
+                const pred = friend.predictions[m.id];
+                if (real && pred && real.g1 !== '' && real.g2 !== '' && pred.g1 !== '' && pred.g2 !== '') {
+                    if (real.g1 === pred.g1 && real.g2 === pred.g2) pScore += 3;
+                    else if (Math.sign(real.g1 - real.g2) === Math.sign(pred.g1 - pred.g2)) pScore += 1;
+                }
+            });
+            rowData.push(pScore);
+
+            matchesConfig.forEach(m => {
+                const pred = friend.predictions[m.id];
+                if(pred && pred.g1 !== '' && pred.g2 !== '') {
+                    rowData.push(`${pred.g1}-${pred.g2}`);
+                } else {
+                    rowData.push("Sin Pronostico");
+                }
+            });
+
+            csvContent += rowData.join(";") + "\r\n";
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", "porra_mundial_2026_excel.csv");
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+    }
+
+    initRealMatches();
+    calculateScores();
+</script>
+
+</body>
+</html>
